@@ -1,0 +1,57 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+dist/
+build/
+.venv/
+venv/
+env/
+
+# Local environment & secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Large local media, third-party LUT packs & run artifacts
+RAW/
+LUTs/
+benchmark/
+cache/
+runs/
+checkpoints/
+*.mov
+*.MOV
+*.mp4
+*.mkv
+*.webm
+*.mxf
+*.braw
+*.pt
+*.pth
+*.onnx
+
+# Editor, IDE & local agent workspace files
+.agents/
+.vscode/
+.idea/
+*.swp
+*.swo
+node_modules/
+
+# Logs, temp files, backups & OS junk
+*.log
+*.tmp
+*.bak
+*.orig
+.DS_Store
+Thumbs.db
+desktop.ini

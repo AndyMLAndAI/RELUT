@@ -1,0 +1,36 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "relut"
+version = "0.2.0"
+description = "Blind Log reconstruction and 3D LUT retracing from graded footage"
+readme = "README.md"
+license = { file = "LICENSE" }
+requires-python = ">=3.11"
+dependencies = [
+    "numpy>=1.26",
+    "scipy>=1.11",
+    "torch>=2.2",
+    "opencv-python>=4.9",
+    "fastapi>=0.110",
+    "uvicorn>=0.27",
+    "python-multipart>=0.0.9",
+    "onnxruntime>=1.17",
+    "yt-dlp>=2024.12",
+    "mcp>=2.0",
+]
+
+[project.urls]
+Homepage = "https://github.com/AndyMLAndAI/RELUT"
+Repository = "https://github.com/AndyMLAndAI/RELUT"
+
+[project.scripts]
+relut = "relut.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+"relut.web" = ["static/*", "static/assets/*"]

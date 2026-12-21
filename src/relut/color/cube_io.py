@@ -1,0 +1,438 @@
+"""3D .cube LUT parser, writer, and exact tetrahedral/trilinear interpolators."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from pathlib import Path
+import numpy as np
+import torch
+
+
+@dataclass
+class CubeLUT:
+    table: np.ndarray  # shape (N, N, N, 3) indexed [B, G, R]
+    title: str = "RELUT Recovered LUT"
+    domain_min: tuple[float, float, float] = (0.0, 0.0, 0.0)
+    domain_max: tuple[float, float, float] = (1.0, 1.0, 1.0)
+    comments: tuple[str, ...] = ()
+
+    @property
+    def size(self) -> int:
+        return int(self.table.shape[0])
+
+
+def load_cube(path: str | Path) -> CubeLUT:
+    """Load an Adobe/Resolve .cube 3D LUT file into (N, N, N, 3) [B, G, R] float32 array."""
+    p = Path(path)
+    title = p.stem
+    size: int | None = None
+    domain_min = (0.0, 0.0, 0.0)
+    domain_max = (1.0, 1.0, 1.0)
+    comments: list[str] = []
+    rows: list[list[float]] = []
+
+    with p.open("r", encoding="utf-8-sig") as fh:
+        for line_no, raw in enumerate(fh, start=1):
+            line = raw.strip()
+            if not line:
+                continue
+            if line.startswith("#"):
+                comments.append(line)
+                continue
+            parts = line.split()
+            key = parts[0].upper()
+            if key == "TITLE":
+                title_parts = line.split(None, 1)
+                if len(title_parts) == 2:
+                    title = title_parts[1].strip().strip('"')
+                continue
+            if key == "LUT_3D_SIZE":
+                if len(parts) < 2:
+                    raise ValueError(f"Invalid LUT_3D_SIZE on line {line_no} in {p}")
+                size = int(parts[1])
+                if size < 2:
+                    raise ValueError(f"LUT_3D_SIZE must be >= 2, got {size} in {p}")
+                continue
+            if key == "DOMAIN_MIN":
+                if len(parts) < 4:
+                    raise ValueError(f"Invalid DOMAIN_MIN on line {line_no} in {p}")
+                vals = [float(x) for x in parts[1:4]]
+                domain_min = (vals[0], vals[1], vals[2])
+                continue
+            if key == "DOMAIN_MAX":
+                if len(parts) < 4:
+                    raise ValueError(f"Invalid DOMAIN_MAX on line {line_no} in {p}")
+                vals = [float(x) for x in parts[1:4]]
+                domain_max = (vals[0], vals[1], vals[2])
+                continue
+            if key == "LUT_1D_SIZE":
+                raise ValueError(f"1D LUTs are not supported as 3D cubes: {p}")
+            if len(parts) != 3:
+                raise ValueError(f"Expected 3 RGB values on line {line_no} in {p}, got {len(parts)}: {line!r}")
+            try:
+                rows.append([float(parts[0]), float(parts[1]), float(parts[2])])
+            except ValueError as exc:
+                raise ValueError(f"Non-numeric LUT entry on line {line_no} in {p}: {line!r}") from exc
+
+    if any(hi <= lo for lo, hi in zip(domain_min, domain_max)):
+        raise ValueError(f"Invalid LUT domain min={domain_min} max={domain_max} in {p}")
+
+    if size is None:
+        n_est = round(len(rows) ** (1.0 / 3.0))
+        if n_est < 2 or n_est**3 != len(rows):
+            raise ValueError(f"Missing LUT_3D_SIZE and row count {len(rows)} is not a valid cube (>=2^3) in {p}")
+        size = n_est
+    if len(rows) != size**3:
+        raise ValueError(f"Expected {size**3} entries in {p}, got {len(rows)}")
+
+    table = np.asarray(rows, dtype=np.float32).reshape(size, size, size, 3)
+    if not np.all(np.isfinite(table)):
+        raise ValueError(f"LUT contains non-finite values in {p}")
+    return CubeLUT(
+        table=table,
+        title=title,
+        domain_min=domain_min,
+        domain_max=domain_max,
+        comments=tuple(comments),
+    )
+
+
+def save_cube(
+    path: str | Path,
+    table: np.ndarray,
+    title: str = "RELUT Recovered LUT",
+    comments: tuple[str, ...] = (),
+    domain_min: tuple[float, float, float] = (0.0, 0.0, 0.0),
+    domain_max: tuple[float, float, float] = (1.0, 1.0, 1.0),
+) -> Path:
+    """Save a (N, N, N, 3) [B, G, R] float array as a standard .cube 3D LUT."""
+    arr = np.asarray(table, dtype=np.float32)
+    if arr.ndim != 4 or arr.shape[0] != arr.shape[1] or arr.shape[1] != arr.shape[2] or arr.shape[3] != 3:
+        raise ValueError(f"Expected LUT shape (N, N, N, 3), got {arr.shape}")
+    size = arr.shape[0]
+    if size < 2:
+        raise ValueError(f"LUT size must be >= 2, got {size}")
+    if not np.all(np.isfinite(arr)):
+        raise ValueError("LUT table contains NaN or Inf values")
+    if any(hi <= lo for lo, hi in zip(domain_min, domain_max)):
+        raise ValueError(f"Invalid LUT domain min={domain_min} max={domain_max}")
+    arr = np.clip(arr, 0.0, 1.0)
+    flat = arr.reshape(-1, 3)
+
+    out_path = Path(path)
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    with out_path.open("w", encoding="utf-8", newline="\n") as fh:
+        fh.write("# Generated by RELUT\n")
+        for c in comments:
+            clean_c = str(c).replace("\r", " ").replace("\n", " ").strip()
+            if not clean_c:
+                continue
+            line = clean_c if clean_c.startswith("#") else f"# {clean_c}"
+            fh.write(f"{line}\n")
+        safe_title = str(title).replace("\r", " ").replace("\n", " ").replace('"', "'")
+        fh.write(f'TITLE "{safe_title}"\n')
+        fh.write(f"LUT_3D_SIZE {size}\n")
+        if domain_min != (0.0, 0.0, 0.0):
+            fh.write(f"DOMAIN_MIN {domain_min[0]:.6f} {domain_min[1]:.6f} {domain_min[2]:.6f}\n")
+        if domain_max != (1.0, 1.0, 1.0):
+            fh.write(f"DOMAIN_MAX {domain_max[0]:.6f} {domain_max[1]:.6f} {domain_max[2]:.6f}\n")
+        fh.write("\n")
+        for r, g, b in flat:
+            fh.write(f"{r:.6f} {g:.6f} {b:.6f}\n")
+    return out_path
+
+
+def _normalize_to_grid(
+    pts: np.ndarray,
+    size: int,
+    domain_min: tuple[float, float, float] = (0.0, 0.0, 0.0),
+    domain_max: tuple[float, float, float] = (1.0, 1.0, 1.0),
+) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
+    if size < 2:
+        raise ValueError(f"LUT size must be >= 2, got {size}")
+    dmin = np.asarray(domain_min, dtype=np.float32)
+    dmax = np.asarray(domain_max, dtype=np.float32)
+    span = dmax - dmin
+    if np.any(span <= 0.0):
+        raise ValueError(f"Invalid LUT domain min={domain_min} max={domain_max}")
+    norm = np.clip((pts.astype(np.float32) - dmin) / span, 0.0, 1.0)
+    scaled = norm * (size - 1)
+    r, g, b = scaled[..., 0], scaled[..., 1], scaled[..., 2]
+    r0 = np.clip(np.floor(r).astype(np.int32), 0, size - 2)
+    g0 = np.clip(np.floor(g).astype(np.int32), 0, size - 2)
+    b0 = np.clip(np.floor(b).astype(np.int32), 0, size - 2)
+    fr = r - r0
+    fg = g - g0
+    fb = b - b0
+    return r0, g0, b0, fr, fg, fb, norm
+
+
+def tetrahedral_barycentric_weights(
+    pts: np.ndarray,
+    size: int = 33,
+    domain_min: tuple[float, float, float] = (0.0, 0.0, 0.0),
+    domain_max: tuple[float, float, float] = (1.0, 1.0, 1.0),
+) -> tuple[np.ndarray, np.ndarray]:
+    """Compute exact 4-corner flat LUT indices and barycentric weights for M RGB points.
+
+    Args:
+        pts: (M, 3) input RGB values in [0, 1].
+        size: 3D LUT cube resolution N.
+    Returns:
+        indices: (M, 4) int32 flat indices into (N*N*N, 3) [B, G, R]-ordered LUT table.
+        weights: (M, 4) float32 barycentric weights summing to 1.0.
+    """
+    pts_2d = np.asarray(pts, dtype=np.float32).reshape(-1, 3)
+    r0, g0, b0, fr, fg, fb, _ = _normalize_to_grid(pts_2d, size, domain_min, domain_max)
+    m = pts_2d.shape[0]
+    stride_b = size * size
+    stride_g = size
+
+    def _flat(db: np.ndarray | int, dg: np.ndarray | int, dr: np.ndarray | int) -> np.ndarray:
+        return (b0 + db) * stride_b + (g0 + dg) * stride_g + (r0 + dr)
+
+    idx = np.empty((m, 4), dtype=np.int32)
+    w = np.empty((m, 4), dtype=np.float32)
+
+    idx[:, 0] = _flat(0, 0, 0)
+    idx[:, 3] = _flat(1, 1, 1)
+
+    c1 = (fr >= fg) & (fg >= fb)
+    c2 = (fr >= fb) & (fb > fg)
+    c3 = (fb > fr) & (fr >= fg)
+    c4 = (fg > fr) & (fr >= fb)
+    c5 = (fg >= fb) & (fb > fr)
+    c6 = ~(c1 | c2 | c3 | c4 | c5)
+
+    # Case 1: fr >= fg >= fb -> (0,0,1), (0,1,1)
+    if np.any(c1):
+        w[c1, 0] = 1.0 - fr[c1]
+        w[c1, 1] = fr[c1] - fg[c1]
+        w[c1, 2] = fg[c1] - fb[c1]
+        w[c1, 3] = fb[c1]
+        idx[c1, 1] = _flat(0, 0, 1)[c1]
+        idx[c1, 2] = _flat(0, 1, 1)[c1]
+
+    # Case 2: fr >= fb > fg -> (0,0,1), (1,0,1)
+    if np.any(c2):
+        w[c2, 0] = 1.0 - fr[c2]
+        w[c2, 1] = fr[c2] - fb[c2]
+        w[c2, 2] = fb[c2] - fg[c2]
+        w[c2, 3] = fg[c2]
+        idx[c2, 1] = _flat(0, 0, 1)[c2]
+        idx[c2, 2] = _flat(1, 0, 1)[c2]
+
+    # Case 3: fb > fr >= fg -> (1,0,0), (1,0,1)
+    if np.any(c3):
+        w[c3, 0] = 1.0 - fb[c3]
+        w[c3, 1] = fb[c3] - fr[c3]
+        w[c3, 2] = fr[c3] - fg[c3]
+        w[c3, 3] = fg[c3]
+        idx[c3, 1] = _flat(1, 0, 0)[c3]
+        idx[c3, 2] = _flat(1, 0, 1)[c3]
+
+    # Case 4: fg > fr >= fb -> (0,1,0), (0,1,1)
+    if np.any(c4):
+        w[c4, 0] = 1.0 - fg[c4]
+        w[c4, 1] = fg[c4] - fr[c4]
+        w[c4, 2] = fr[c4] - fb[c4]
+        w[c4, 3] = fb[c4]
+        idx[c4, 1] = _flat(0, 1, 0)[c4]
+        idx[c4, 2] = _flat(0, 1, 1)[c4]
+
+    # Case 5: fg >= fb > fr -> (0,1,0), (1,1,0)
+    if np.any(c5):
+        w[c5, 0] = 1.0 - fg[c5]
+        w[c5, 1] = fg[c5] - fb[c5]
+        w[c5, 2] = fb[c5] - fr[c5]
+        w[c5, 3] = fr[c5]
+        idx[c5, 1] = _flat(0, 1, 0)[c5]
+        idx[c5, 2] = _flat(1, 1, 0)[c5]
+
+    # Case 6: fb > fg > fr -> (1,0,0), (1,1,0)
+    if np.any(c6):
+        w[c6, 0] = 1.0 - fb[c6]
+        w[c6, 1] = fb[c6] - fg[c6]
+        w[c6, 2] = fg[c6] - fr[c6]
+        w[c6, 3] = fr[c6]
+        idx[c6, 1] = _flat(1, 0, 0)[c6]
+        idx[c6, 2] = _flat(1, 1, 0)[c6]
+
+    return idx, w
+
+
+def apply_lut_tetrahedral(
+    lut: CubeLUT | np.ndarray,
+    img: np.ndarray,
+    domain_min: tuple[float, float, float] = (0.0, 0.0, 0.0),
+    domain_max: tuple[float, float, float] = (1.0, 1.0, 1.0),
+) -> np.ndarray:
+    """Apply a 3D LUT using exact tetrahedral interpolation (matching Resolve / FFmpeg)."""
+    if isinstance(lut, CubeLUT):
+        table = lut.table
+        domain_min = lut.domain_min
+        domain_max = lut.domain_max
+    else:
+        table = np.asarray(lut, dtype=np.float32)
+
+    if table.ndim != 4 or table.shape[0] != table.shape[1] or table.shape[1] != table.shape[2] or table.shape[3] != 3:
+        raise ValueError(f"Expected LUT table shape (N, N, N, 3), got {table.shape}")
+    img_arr = np.asarray(img, dtype=np.float32)
+    if img_arr.ndim < 1 or img_arr.shape[-1] != 3:
+        raise ValueError(f"Expected image/points with last dim 3, got {img_arr.shape}")
+    orig_shape = img_arr.shape
+    size = table.shape[0]
+    flat_table = table.reshape(-1, 3)
+    idx, w = tetrahedral_barycentric_weights(img_arr, size=size, domain_min=domain_min, domain_max=domain_max)
+    out = (
+        flat_table[idx[:, 0]] * w[:, 0:1]
+        + flat_table[idx[:, 1]] * w[:, 1:2]
+        + flat_table[idx[:, 2]] * w[:, 2:3]
+        + flat_table[idx[:, 3]] * w[:, 3:4]
+    )
+    return out.reshape(orig_shape)
+
+
+def apply_lut_trilinear(
+    lut: CubeLUT | np.ndarray,
+    img: np.ndarray,
+    domain_min: tuple[float, float, float] = (0.0, 0.0, 0.0),
+    domain_max: tuple[float, float, float] = (1.0, 1.0, 1.0),
+) -> np.ndarray:
+    """Apply a 3D LUT using trilinear interpolation."""
+    if isinstance(lut, CubeLUT):
+        table = lut.table
+        domain_min = lut.domain_min
+        domain_max = lut.domain_max
+    else:
+        table = np.asarray(lut, dtype=np.float32)
+
+    if table.ndim != 4 or table.shape[0] != table.shape[1] or table.shape[1] != table.shape[2] or table.shape[3] != 3:
+        raise ValueError(f"Expected LUT table shape (N, N, N, 3), got {table.shape}")
+    img_arr = np.asarray(img, dtype=np.float32)
+    if img_arr.ndim < 1 or img_arr.shape[-1] != 3:
+        raise ValueError(f"Expected image/points with last dim 3, got {img_arr.shape}")
+    size = table.shape[0]
+    r0, g0, b0, fr, fg, fb, _ = _normalize_to_grid(img_arr, size, domain_min, domain_max)
+    dr, dg, db = fr[..., None], fg[..., None], fb[..., None]
+
+    c000 = table[b0, g0, r0]
+    c001 = table[b0, g0, r0 + 1]
+    c010 = table[b0, g0 + 1, r0]
+    c011 = table[b0, g0 + 1, r0 + 1]
+    c100 = table[b0 + 1, g0, r0]
+    c101 = table[b0 + 1, g0, r0 + 1]
+    c110 = table[b0 + 1, g0 + 1, r0]
+    c111 = table[b0 + 1, g0 + 1, r0 + 1]
+
+    c00 = c000 * (1.0 - dr) + c001 * dr
+    c01 = c010 * (1.0 - dr) + c011 * dr
+    c10 = c100 * (1.0 - dr) + c101 * dr
+    c11 = c110 * (1.0 - dr) + c111 * dr
+    c0 = c00 * (1.0 - dg) + c01 * dg
+    c1 = c10 * (1.0 - dg) + c11 * dg
+    return c0 * (1.0 - db) + c1 * db
+
+
+def apply_lut_trilinear_torch(table: torch.Tensor, img: torch.Tensor) -> torch.Tensor:
+    """Differentiable trilinear 3D LUT interpolation in PyTorch.
+
+    Args:
+        table: (B, 3, D, D, D) or (1, 3, D, D, D) indexed [B, G, R] along D axes.
+        img: (B, H, W, 3) or (B, N, 3) RGB values in [0, 1].
+    """
+    if table.ndim != 5 or table.shape[1] != 3:
+        raise ValueError(f"Expected table shape (B, 3, D, D, D), got {tuple(table.shape)}")
+    if img.ndim not in (3, 4) or img.shape[-1] != 3:
+        raise ValueError(f"Expected img shape (B, H, W, 3) or (B, N, 3), got {tuple(img.shape)}")
+    # grid_sample expects coords in [-1, 1] ordered (x=R, y=G, z=B) matching (W=R, H=G, D=B)
+    squeeze_out = False
+    if img.ndim == 3:
+        img_4d = img.unsqueeze(2)
+        squeeze_out = True
+    else:
+        img_4d = img
+    b = img_4d.shape[0]
+    if table.shape[0] == 1 and b > 1:
+        table = table.expand(b, -1, -1, -1, -1)
+    elif table.shape[0] != b:
+        raise ValueError(f"Batch mismatch between table ({table.shape[0]}) and img ({b})")
+    grid = (img_4d.to(dtype=table.dtype).clamp(0.0, 1.0) * 2.0 - 1.0).unsqueeze(1)  # (B, 1, H, W, 3)
+    sampled = torch.nn.functional.grid_sample(
+        table,
+        grid,
+        mode="bilinear",
+        padding_mode="border",
+        align_corners=True,
+    )  # (B, 3, 1, H, W)
+    out = sampled.squeeze(2).permute(0, 2, 3, 1)
+    return out.squeeze(2) if squeeze_out else out
+
+
+def apply_lut_tetrahedral_torch(table: torch.Tensor, img: torch.Tensor) -> torch.Tensor:
+    """Differentiable tetrahedral 3D LUT interpolation in PyTorch.
+
+    Args:
+        table: (D, D, D, 3) or (B, D, D, D, 3) indexed [B, G, R].
+        img: (..., 3) RGB tensor in [0, 1] (if batched table, leading dim must match B).
+    """
+    if table.ndim not in (4, 5) or table.shape[-1] != 3:
+        raise ValueError(f"Expected table shape (D, D, D, 3) or (B, D, D, D, 3), got {tuple(table.shape)}")
+    d0, d1, d2 = table.shape[-4], table.shape[-3], table.shape[-2]
+    if not (d0 == d1 == d2) or d0 < 2:
+        raise ValueError(f"Expected cubic LUT with D >= 2, got {(d0, d1, d2)}")
+    if img.ndim < 1 or img.shape[-1] != 3:
+        raise ValueError(f"Expected img with last dim 3, got {tuple(img.shape)}")
+    batched_table = table.ndim == 5
+    if batched_table and img.shape[0] != table.shape[0]:
+        raise ValueError(f"Batch mismatch between table ({table.shape[0]}) and img ({img.shape[0]})")
+    size = d0
+    img_c = img.to(device=table.device, dtype=table.dtype)
+    scaled = img_c.clamp(0.0, 1.0) * (size - 1)
+    r, g, b = scaled[..., 0], scaled[..., 1], scaled[..., 2]
+    r0 = torch.floor(r).long().clamp(0, size - 2)
+    g0 = torch.floor(g).long().clamp(0, size - 2)
+    b0 = torch.floor(b).long().clamp(0, size - 2)
+    fr, fg, fb = r - r0, g - g0, b - b0
+
+    def _gather(db: int, dg: int, dr: int) -> torch.Tensor:
+        if not batched_table:
+            return table[b0 + db, g0 + dg, r0 + dr]
+        bsz = table.shape[0]
+        view_shape = [bsz] + [1] * (r0.ndim - 1)
+        b_idx = torch.arange(bsz, device=table.device).view(*view_shape).expand_as(r0)
+        return table[b_idx, b0 + db, g0 + dg, r0 + dr]
+
+    p000 = _gather(0, 0, 0)
+    p111 = _gather(1, 1, 1)
+    p001 = _gather(0, 0, 1)
+    p010 = _gather(0, 1, 0)
+    p011 = _gather(0, 1, 1)
+    p100 = _gather(1, 0, 0)
+    p101 = _gather(1, 0, 1)
+    p110 = _gather(1, 1, 0)
+
+    c1 = (fr >= fg) & (fg >= fb)
+    c2 = (fr >= fb) & (fb > fg)
+    c3 = (fb > fr) & (fr >= fg)
+    c4 = (fg > fr) & (fr >= fb)
+    c5 = (fg >= fb) & (fb > fr)
+
+    out = torch.zeros_like(img_c)
+
+    def _blend(w0: torch.Tensor, p1: torch.Tensor, w1: torch.Tensor, p2: torch.Tensor, w2: torch.Tensor, w3: torch.Tensor) -> torch.Tensor:
+        return (
+            w0.unsqueeze(-1) * p000
+            + w1.unsqueeze(-1) * p1
+            + w2.unsqueeze(-1) * p2
+            + w3.unsqueeze(-1) * p111
+        )
+
+    out = torch.where(c1.unsqueeze(-1), _blend(1 - fr, p001, fr - fg, p011, fg - fb, fb), out)
+    out = torch.where(c2.unsqueeze(-1), _blend(1 - fr, p001, fr - fb, p101, fb - fg, fg), out)
+    out = torch.where(c3.unsqueeze(-1), _blend(1 - fb, p100, fb - fr, p101, fr - fg, fg), out)
+    out = torch.where(c4.unsqueeze(-1), _blend(1 - fg, p010, fg - fr, p011, fr - fb, fb), out)
+    out = torch.where(c5.unsqueeze(-1), _blend(1 - fg, p010, fg - fb, p110, fb - fr, fr), out)
+    c6 = ~(c1 | c2 | c3 | c4 | c5)
+    out = torch.where(c6.unsqueeze(-1), _blend(1 - fb, p100, fb - fg, p110, fg - fr, fr), out)
+    return out
