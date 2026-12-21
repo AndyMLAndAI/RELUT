@@ -46,6 +46,7 @@ checkpoints/
 *.swp
 *.swo
 node_modules/
+src/relut/web/static/
 
 # Logs, temp files, backups & OS junk
 *.log

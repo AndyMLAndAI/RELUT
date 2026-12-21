@@ -18,13 +18,13 @@
   <a href="#start-in-60-seconds">Quick Start</a> &nbsp;&bull;&nbsp;
   <a href="#proof-from-a-real-4k-run">Real 4K Proof</a> &nbsp;&bull;&nbsp;
   <a href="#how-it-actually-works">How It Works</a> &nbsp;&bull;&nbsp;
-  <a href="src/relut/web/static/assets/SF_Golden_Test.cube">Sample .cube</a> &nbsp;&bull;&nbsp;
+  <a href="docs/assets/SF_Golden_Test.cube">Sample .cube</a> &nbsp;&bull;&nbsp;
   <a href="init_prompt.md">init_prompt.md</a>
 </p>
 
 <br />
 
-<img src="src/relut/web/static/assets/qa_sheet.jpg" alt="San Francisco QA contact sheet comparing original graded frame, v0 base LUT, v5 polished LUT, and 6x difference map" width="100%" />
+<img src="docs/assets/qa_sheet.jpg" alt="San Francisco QA contact sheet comparing original graded frame, v0 base LUT, v5 polished LUT, and 6x difference map" width="100%" />
 
 <sub>Real 4K San Francisco run &mdash; <code>Original | Base | Polished v5 | Diff &times;6</code>. No paired raw clip. No GPU.</sub>
 
@@ -52,22 +52,22 @@ Because green barely shows up in the footage, normal solvers have almost no pixe
 <table>
   <tr>
     <td align="center" width="25%">
-      <img src="src/relut/web/static/assets/card_greens.jpg" alt="Alamo Square Greens" /><br />
+      <img src="docs/assets/card_greens.jpg" alt="Alamo Square Greens" /><br />
       <strong>Alamo Greens</strong><br />
       <sub>Sparse foliage &middot; <code>98.58%</code></sub>
     </td>
     <td align="center" width="25%">
-      <img src="src/relut/web/static/assets/card_palace.jpg" alt="Palace of Fine Arts" /><br />
+      <img src="docs/assets/card_palace.jpg" alt="Palace of Fine Arts" /><br />
       <strong>Palace Warmth</strong><br />
       <sub>Skin protected &middot; <code>99.38%</code></sub>
     </td>
     <td align="center" width="25%">
-      <img src="src/relut/web/static/assets/card_hero.jpg" alt="San Francisco Street" /><br />
+      <img src="docs/assets/card_hero.jpg" alt="San Francisco Street" /><br />
       <strong>Golden Street</strong><br />
       <sub>Neutral grays &middot; <code>98.99%</code></sub>
     </td>
     <td align="center" width="25%">
-      <img src="src/relut/web/static/assets/card_rotunda.jpg" alt="Rotunda Shadows" /><br />
+      <img src="docs/assets/card_rotunda.jpg" alt="Rotunda Shadows" /><br />
       <strong>Rotunda Shade</strong><br />
       <sub>Clip <code>24.8% &rarr; 8.2%</code></sub>
     </td>
@@ -85,7 +85,7 @@ What actually happened when the agent polished `SF_Golden_Test.cube` — includi
 | `v4_auto_1.0x` | Accuracy fell `-1.23%`; triggered `0.5×` retry | `98.52%` &middot; `77.9` | `REVERTED` |
 | **`v5_auto_0.5x`** | Shadow clip `24.8% → 8.2%`, composite `+3.39` | **`99.18%` &middot; `70.1`** | **`KEPT`** |
 
-> Want to drop the real output straight into Resolve, Premiere, Final Cut, CapCut, or FFmpeg? Grab [`SF_Golden_Test.cube`](src/relut/web/static/assets/SF_Golden_Test.cube) (`970 KB`).
+> Want to drop the real output straight into Resolve, Premiere, Final Cut, CapCut, or FFmpeg? Grab [`SF_Golden_Test.cube`](docs/assets/SF_Golden_Test.cube) (`970 KB`).
 
 ### Held-out benchmark (no cherry-picking)
 
@@ -213,7 +213,7 @@ src/relut/
   stage1/                       # deterministic Log inversion + optional AI module
   stage2/                       # prior + sparse tetrahedral IRLS solver
   video/                        # ffmpeg/ffprobe wrappers
-  web/                          # FastAPI backend + Swiss poster showcase UI
+  web/                          # FastAPI backend (static UI ignored)
   session.py                    # cached session workspace & keep/revert gate
   mcp_server.py                 # 14-tool MCP server (v0.2.0)
   pipeline.py                   # single/multi-clip runner

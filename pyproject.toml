@@ -31,6 +31,3 @@ relut = "relut.cli:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
-
-[tool.setuptools.package-data]
-"relut.web" = ["static/*", "static/assets/*"]

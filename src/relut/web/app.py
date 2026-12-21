@@ -24,7 +24,8 @@ RAW_DIR = Path("RAW")
 _JOB_ID_RE = re.compile(r"^[a-f0-9]{8,32}$")
 
 app = FastAPI(title="RELUT Studio", version="0.2.0")
-app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
+if STATIC_DIR.exists():
+    app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
 
 _JOBS: dict[str, dict] = {}
 _JOBS_LOCK = threading.Lock()
@@ -125,7 +126,13 @@ def _run_job(
 
 @app.get("/", response_class=HTMLResponse)
 def index() -> HTMLResponse:
-    html = (STATIC_DIR / "index.html").read_text(encoding="utf-8")
+    index_path = STATIC_DIR / "index.html"
+    if not index_path.exists():
+        return HTMLResponse(
+            content="<h1>RELUT API</h1><p>Static UI is not included in this checkout. See <code>/api/profiles</code>.</p>",
+            status_code=200,
+        )
+    html = index_path.read_text(encoding="utf-8")
     return HTMLResponse(content=html)
 
 
