@@ -9,7 +9,8 @@
 <p><strong>Give it a graded video and nothing else. Get a real <code>33&times;33&times;3 .cube</code> LUT back.</strong></p>
 
 <p>
-  <img src="https://img.shields.io/badge/version-v0.2.0-FF1FCB?style=flat-square&labelColor=0A0A0A" alt="Version v0.2.0" />
+  <a href="https://tryrelut.pages.dev/"><img src="https://img.shields.io/badge/website-tryrelut.pages.dev-FF1FCB?style=flat-square&labelColor=0A0A0A" alt="Website tryrelut.pages.dev" /></a>
+  <img src="https://img.shields.io/badge/version-v0.2.0-FAFAFA?style=flat-square&labelColor=0A0A0A" alt="Version v0.2.0" />
   <img src="https://img.shields.io/badge/license-MIT-00A63C?style=flat-square&labelColor=0A0A0A" alt="MIT License" />
   <img src="https://img.shields.io/badge/python-3.11%2B-1592FF?style=flat-square&labelColor=0A0A0A" alt="Python 3.11+" />
   <img src="https://img.shields.io/badge/MCP-14_tools-FF4B12?style=flat-square&labelColor=0A0A0A" alt="14 MCP Tools" />
@@ -19,6 +20,7 @@
 </p>
 
 <p>
+  <a href="https://tryrelut.pages.dev/"><strong>Website</strong></a> &nbsp;&bull;&nbsp;
   <a href="#start-in-60-seconds">Quick Start</a> &nbsp;&bull;&nbsp;
   <a href="#proof-from-a-real-4k-run">Real 4K Proof</a> &nbsp;&bull;&nbsp;
   <a href="#how-it-actually-works">How It Works</a> &nbsp;&bull;&nbsp;

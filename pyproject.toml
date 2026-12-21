@@ -23,7 +23,7 @@ dependencies = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/AndyMLAndAI/RELUT"
+Homepage = "https://tryrelut.pages.dev/"
 Repository = "https://github.com/AndyMLAndAI/RELUT"
 
 [project.scripts]
