@@ -1,6 +1,10 @@
 <div align="center">
 
-<h1>RELUT</h1>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/brand/logo-lockup-dark.svg" />
+  <source media="(prefers-color-scheme: light)" srcset="docs/assets/brand/logo-lockup-light.svg" />
+  <img src="docs/assets/brand/logo-lockup-dark.svg" alt="RELUT — Blind Log Reconstruction & 33x33x3 .cube Tracer" width="100%" />
+</picture>
 
 <p><strong>Give it a graded video and nothing else. Get a real <code>33&times;33&times;3 .cube</code> LUT back.</strong></p>
 
@@ -221,6 +225,15 @@ src/relut/
   cli.py                        # `relut` command
 tests/                          # unit, oracle, API, MCP, session & regression tests
 ```
+
+</details>
+
+<details>
+<summary><strong>Logo construction sheet (ISO 30&deg; spec)</strong></summary>
+
+<br />
+
+<img src="docs/assets/brand/logo-spec-sheet.svg" alt="RELUT logo isometric construction sheet showing extruded rare-hue voxel, tetrahedral slice, HSV target node, and reverse Log curve" width="100%" />
 
 </details>
 

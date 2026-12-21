@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 220" width="920" height="220" role="img" aria-label="RELUT Brand Lockup">
+  <title>RELUT Brand Lockup</title>
+  <rect width="920" height="220" fill="#0A0A0A"/>
+  
+  <path d="M18 32 V18 H32 M888 18 H902 V32 M18 188 V202 H32 M888 202 H902 V188" fill="none" stroke="#2E2E2E" stroke-width="2"/>
+  <line x1="224" y1="36" x2="224" y2="184" stroke="#2E2E2E" stroke-width="2"/>
+  <polygon points="116.00,22.56 200.39,71.28 200.39,168.72 116.00,217.44 31.61,168.72 31.61,71.28" fill="none" stroke="rgba(250,250,250,0.22)" stroke-width="1.2" stroke-dasharray="4 4"/>
+  <polygon points="116.00,36.00 188.75,78.00 116.00,120.00 43.25,78.00" fill="#FF1FCB" stroke="#0A0A0A" stroke-width="2.30" stroke-linejoin="miter"/>
+  <polygon points="43.25,78.00 116.00,120.00 116.00,204.00 43.25,162.00" fill="#1592FF" stroke="#0A0A0A" stroke-width="2.30" stroke-linejoin="miter"/>
+  <polygon points="188.75,78.00 116.00,120.00 116.00,204.00 188.75,162.00" fill="#00A63C" stroke="#0A0A0A" stroke-width="2.30" stroke-linejoin="miter"/>
+  <line x1="140.25" y1="50.00" x2="67.50" y2="92.00" stroke="#0A0A0A" stroke-width="1.12" stroke-opacity="0.65"/>
+  <line x1="91.75" y1="50.00" x2="164.50" y2="92.00" stroke="#0A0A0A" stroke-width="1.12" stroke-opacity="0.65"/>
+  <line x1="164.50" y1="64.00" x2="91.75" y2="106.00" stroke="#0A0A0A" stroke-width="1.12" stroke-opacity="0.65"/>
+  <line x1="67.50" y1="64.00" x2="140.25" y2="106.00" stroke="#0A0A0A" stroke-width="1.12" stroke-opacity="0.65"/>
+  <line x1="116.00" y1="36.00" x2="116.00" y2="120.00" stroke="#FAFAFA" stroke-width="1.80" stroke-opacity="0.95"/>
+  <line x1="164.50" y1="176.00" x2="164.50" y2="92.00" stroke="#0A0A0A" stroke-width="1.12" stroke-opacity="0.6"/>
+  <line x1="188.75" y1="134.00" x2="116.00" y2="176.00" stroke="#0A0A0A" stroke-width="1.12" stroke-opacity="0.6"/>
+  <line x1="140.25" y1="190.00" x2="140.25" y2="106.00" stroke="#0A0A0A" stroke-width="1.12" stroke-opacity="0.6"/>
+  <line x1="188.75" y1="106.00" x2="116.00" y2="148.00" stroke="#0A0A0A" stroke-width="1.12" stroke-opacity="0.6"/>
+  <line x1="50.04" y1="158.64" x2="109.21" y2="123.36" stroke="#FAFAFA" stroke-width="1.20" stroke-dasharray="3 3" stroke-opacity="0.82"/>
+  <polyline points="50.04,154.03 52.51,143.92 54.97,140.33 57.44,137.87 59.90,136.00 62.37,134.51 64.84,133.28 67.30,132.26 69.77,131.40 72.23,130.68 74.70,130.07 77.16,129.55 79.63,129.12 82.09,128.75 84.56,128.46 87.02,128.22 89.49,128.03 91.95,127.90 94.42,127.80 96.88,127.75 99.35,127.73 101.81,127.74 104.28,127.79 106.75,127.87 109.21,127.97" fill="none" stroke="#0A0A0A" stroke-width="3.78" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="109.21" cy="127.97" r="3.22" fill="#FAFAFA" stroke="#0A0A0A" stroke-width="1.50"/>
+  <polygon points="50.04,154.03 49.16,147.28 55.73,150.29" fill="#FAFAFA" stroke="#0A0A0A" stroke-width="1.20" stroke-linejoin="miter"/>
+  <polygon points="166.92,36.84 189.23,49.72 166.92,62.60 144.61,49.72" fill="#FAFAFA" stroke="#0A0A0A" stroke-width="1.90" stroke-linejoin="miter"/>
+  <polygon points="144.61,49.72 166.92,62.60 166.92,88.36 144.61,75.48" fill="#FF4B12" stroke="#0A0A0A" stroke-width="1.90" stroke-linejoin="miter"/>
+  <polygon points="189.23,49.72 166.92,62.60 166.92,88.36 189.23,75.48" fill="#FF1FCB" stroke="#0A0A0A" stroke-width="1.90" stroke-linejoin="miter"/>
+  <polygon points="163.04,147.16 141.70,159.48 141.70,134.84 163.04,122.52" fill="#FF4B12" stroke="#0A0A0A" stroke-width="1.82"/>
+  <circle cx="172.26" cy="152.48" r="1.60" fill="#0A0A0A"/>
+  <circle cx="132.49" cy="175.44" r="1.60" fill="#0A0A0A"/>
+  <circle cx="132.49" cy="129.52" r="1.60" fill="#0A0A0A"/>
+  <circle cx="172.26" cy="106.56" r="1.60" fill="#0A0A0A"/>
+  <rect x="112.80" y="116.80" width="6.40" height="6.40" fill="#0A0A0A" stroke="#FAFAFA" stroke-width="1.50" transform="rotate(45 116.00 120.00)"/>
+  <g transform="translate(258, 0)">
+    <text x="0" y="138" font-family="Archivo, 'Arial Black', 'Helvetica Neue', Arial, sans-serif" font-size="112" font-weight="800" letter-spacing="-4" fill="#FAFAFA">Re<tspan fill="#FF1FCB">LUT</tspan></text>
+    <rect x="2" y="156" width="600" height="3" fill="#2E2E2E"/>
+    <rect x="2" y="156" width="54" height="3" fill="#FF1FCB"/>
+    <rect x="60" y="156" width="54" height="3" fill="#1592FF"/>
+    <rect x="118" y="156" width="54" height="3" fill="#00A63C"/>
+    <rect x="176" y="156" width="54" height="3" fill="#FF4B12"/>
+    <text x="2" y="182" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="15" font-weight="600" letter-spacing="2.2" fill="#B0B0B0">BLIND LOG RECONSTRUCTION  //  33×33×3 .CUBE  //  V0.2.0</text>
+  </g>
+  <g transform="translate(808, 42)" font-family="'JetBrains Mono', ui-monospace, monospace" font-size="11" font-weight="600" fill="#B0B0B0" text-anchor="end">
+    <text x="80" y="12">ISO 30°</text>
+    <text x="80" y="29">AWG · 709</text>
+    <text x="80" y="46" fill="#FF1FCB">[B, G, R]</text>
+    <rect x="44" y="60" width="10" height="10" fill="#FF1FCB"/>
+    <rect x="57" y="60" width="10" height="10" fill="#1592FF"/>
+    <rect x="70" y="60" width="10" height="10" fill="#00A63C"/>
+    <rect x="44" y="73" width="10" height="10" fill="#FF4B12"/>
+    <rect x="57" y="73" width="10" height="10" fill="#A9ACB4"/>
+    <rect x="70" y="73" width="10" height="10" fill="#FAFAFA"/>
+  </g>
+</svg>
